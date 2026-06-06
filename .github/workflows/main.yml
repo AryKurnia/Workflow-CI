@@ -29,20 +29,14 @@ jobs:
         python --version
         pip --version
 
-    - name: Install uv
-      run: |
-        curl -LsSf https://astral.sh/uv/install.sh | sh
-
     - name: Install dependencies
       run: |
-        uv venv
-        source .venv/bin/activate
-        uv pip install -r requirements.txt
+        python -m pip install --upgrade pip
+        pip install -rn MLProject/requirements.txt
 
-    - name: Run MLflow project
+    - name: Run MLflow Project
       run: |
-        source .venv/bin/activate
-        mlflow run project/ --env-manager local
+        mlflow run MLproject --env-manager=local
 
     - name: Get latest MLflow run_id
       shell: python
