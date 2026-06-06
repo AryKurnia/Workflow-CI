@@ -1,50 +1,52 @@
 # from preprocess import preprocess_data
-from sklearn.datasets import load_iris
-import pandas as pd
 import mlflow
-from sklearn.ensemble import RandomForestClassifier # Algoritma dapat disesuaikan
-from sklearn.model_selection import GridSearchCV # Optimasi dapat disesuaikan
+import pandas as pd
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import train_test_split
+import random
+import numpy as np
+import os
+import warnings
+import sys
+
+n_estimators = int(sys.argv[1]) if len(sys.argv) > 1 else 505
+max_depth = int(sys.argv[2]) if len(sys.argv) > 2 else 37
+
+x_train_path = sys.argv[3]
+y_train_path = sys.argv[4]
+
+# Memuat dataset menggunakan path dinamis yang ditangkap
+X_train = pd.read_csv(x_train_path)
+y_train = pd.read_csv(y_train_path)
 
 
-# Memuat dataset
-X_train = pd.read_csv('mobile-price-classification_preprocessing/X_train_processed.csv')
-y_train = pd.read_csv('mobile-price-classification_preprocessing/y_train_processed.csv')
 
-# Split train dan temp (gabungan test + val) — 80% train, 20% sisanya
-X_train, X_test, y_train, y_test = train_test_split(
-    X_train, y_train, test_size=0.2, random_state=42, stratify=y_train
-)
-
-# Set MLflow Tracking URI
-mlflow.set_tracking_uri("http://127.0.0.1:5000/")
+if __name__ == "__main__":
+    warnings.filterwarnings("ignore")
+    np.random.seed(40)
  
-# Create a new MLflow Experiment
-mlflow.set_experiment("Submission Membangun Sistem Mechin Learning")
-
-with mlflow.start_run():
-    mlflow.autolog()
-
-    # Initialize RandomForestClassifier
-    rf = RandomForestClassifier(random_state=42)
+    # Split train dan temp (gabungan test + val) — 80% train, 20% sisanya
+    X_train, X_test, y_train, y_test = train_test_split(
+        X_train, y_train, test_size=0.2, random_state=42, stratify=y_train
+    )
+    
+    input_example = X_train[0:5]
+    n_estimators = int(sys.argv[1]) if len(sys.argv) > 1 else 505
+    max_depth = int(sys.argv[2]) if len(sys.argv) > 2 else 37
  
-    rf.fit(X_train, y_train)
+    with mlflow.start_run():
+        model = RandomForestClassifier(n_estimators=n_estimators, max_depth=max_depth)
+        model.fit(X_train, y_train)
  
-    # Mendapatkan Parameter dan Model Terbaik
-    val_accuracy = rf.score(X_test, y_test)
-
-    # Log metrik validasi secara manual agar lebih mudah dibaca di dashboard
-    mlflow.log_metric("val_accuracy", val_accuracy)
-
-    # Mengambil 5 baris pertama dari X_train sebagai contoh input
-    input_example = X_train.iloc[:5]
+        predicted_qualities = model.predict(X_test)
  
-    # Logging model
-    mlflow.sklearn.log_model(
-        sk_model=rf,
+        mlflow.sklearn.log_model(
+        sk_model=model,
         artifact_path="model",
         input_example=input_example
-    )
- 
-    # Evaluate the model on the test set and log accuracy
-    accuracy = rf.score(X_test, y_test)
+        )
+        model.fit(X_train, y_train)
+        # Log metrics
+        accuracy = model.score(X_test, y_test)
+        mlflow.log_metric("accuracy", accuracy)
+
