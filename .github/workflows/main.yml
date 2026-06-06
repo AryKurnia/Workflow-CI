@@ -18,11 +18,10 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
 
-    - name: Setup Python
-      uses: actions/setup-python@v5
+    - name: Set up Python 3.12.7
+      uses: actions/setup-python@v4
       with:
-        python-version: "3.12"
-        cache: 'pip'
+        python-version: 3.12.7
 
     - name: Check Env
       run: |
